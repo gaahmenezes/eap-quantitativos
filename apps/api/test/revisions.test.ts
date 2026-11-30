@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SCENARIO_B_HORIZONTAL } from '@eapq/domain';
 import type { ConsolidationLinesDto, ConsolidationResultDto, FrozenMeasurementDto, MeasurementDto, ProjectRevisionDto, RevisionCompareDto, ServiceDto, StructureDto, TypologyDto } from '@eapq/contracts';
-import { bootApp, inviteAndJoin, newProject, signup, type Client } from './helpers.js';
+import ExcelJS from 'exceljs';
+import { binary, bootApp, inviteAndJoin, newProject, signup, type Client } from './helpers.js';
 
 const { app, prisma } = await bootApp();
 afterAll(() => app.close());
@@ -66,6 +67,27 @@ describe('revisões formais — R00, R01 e comparação', () => {
     const lines = (await c.post(`${base()}/consolidation/lines`, { revisionId: r00.id, filters: {}, limit: 5 }).expect(200)).body as ConsolidationLinesDto;
     expect(lines.total).toBe(60);
     expect(lines.lines[0]).toMatchObject({ quantity: '18.4', measurementRevisionId: frozen.revision.id, wbsTitle: 'Pisos' });
+  });
+
+  it('planilha para orçamento (formato InfoCustos): quantidades congeladas da R00, sem preço', async () => {
+    const buf = (await binary(c.post(`${base()}/exports`, { report: 'budget-package', format: 'xlsx', revisionId: r00.id })).expect(200)).body as Buffer;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    const rows: unknown[][] = [];
+    wb.worksheets[0]!.eachRow((r) => rows.push((r.values as unknown[]).slice(1)));
+    expect(rows[0]).toEqual(['Item', 'Código', 'Descrição', 'Unidade', 'Quantidade', 'Item da EAP', 'Chave EAP']);
+    // estado atual já mudou (título "Pisos e muros", 19 m², alvenaria nova): a planilha segue a R00
+    expect(rows.slice(1).map((r) => r.slice(0, 6))).toEqual([
+      ['1', undefined, 'Serviços gerais'],
+      ['1.1', undefined, '01 Pisos', undefined, undefined, '01 Pisos'],
+      ['1.1.1', 'REV.004', piso.description, 'm²', 1104, '01 Pisos'],
+    ]);
+    expect(rows[3]![6]).toBe(`${pisos.id}:${piso.id}`);
+    expect(JSON.stringify(rows)).not.toMatch(/pre[çc]o|custo|bdi|valor/i);
+    const r = await c.post(`${base()}/exports`, { report: 'budget-package', format: 'xlsx' }).expect(422);
+    expect(r.body.detail).toMatch(/revisão emitida/);
+    const other = await signup(app, 'Org Intrusa Orçamento');
+    await other.post(`${base()}/exports`, { report: 'budget-package', format: 'xlsx', revisionId: r00.id }).expect(404);
   });
 
   it('comparação R00 × R01 com inclusões, alterações e deltas corretos', async () => {

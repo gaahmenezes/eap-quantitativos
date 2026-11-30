@@ -53,7 +53,7 @@ export interface ImportRowDto {
 }
 
 export const exportSchema = z.object({
-  report: z.enum(['services', 'structure', 'wbs', 'measurements', 'memories', 'consolidation', 'revision-compare']),
+  report: z.enum(['services', 'structure', 'wbs', 'measurements', 'memories', 'consolidation', 'revision-compare', 'budget-package']),
   format: z.enum(['xlsx', 'csv', 'pdf']),
   revisionId: z.uuid().optional(),
   compareTo: z.union([z.uuid(), z.literal('current')]).optional(),

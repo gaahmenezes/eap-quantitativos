@@ -29,3 +29,4 @@ Formato: contexto → decisão → consequências. Status: Proposta | Aceita | S
 | [023](023-centro-operacional.md) | Centro operacional: painel de pendências e cobertura, fila de trabalho com revisão e destino por linha nas fichas | Aceita |
 | [024](024-linguagem-visual.md) | Linguagem visual: tokens, Inter tabular, ícones, menu agrupado e recolhível, seletor de empreendimento e busca Ctrl+K | Aceita |
 | [025](025-modelos-novos-e-atualizacao-pela-planilha.md) | Modelos de ficha SUP/MARM/TERRA, sugestão por cabeçalhos e atualização de fichas e quadros pela nova versão da planilha | Aceita |
+| [026](026-pacote-de-quantitativos-para-orcamento.md) | Planilha para orçamento: revisão emitida no formato que o InfoCustos importa, ligada por código, sem preços | Aceita |

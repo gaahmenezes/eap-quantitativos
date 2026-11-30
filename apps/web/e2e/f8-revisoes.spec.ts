@@ -76,6 +76,11 @@ test('revisões: emitir R00, alterar, comparar com deltas, emitir R01 e consolid
   await expect(r00.getByRole('region', { name: 'Comparação R00 × R01' }).getByRole('region', { name: 'Quantitativos' })).toContainText('+36');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/f8-revisoes.png`, fullPage: true });
 
+  // planilha para orçamento (InfoCustos) a partir da R00, sem preço
+  await r00.getByRole('button', { name: 'Planilha para orçamento' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Planilha (XLSX)' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^orcamento-.+-R00-\d{4}-\d{2}-\d{2}\.xlsx$/);
+
   // consolidação sobre a fotografia da R00 não muda
   await r00.getByRole('link', { name: 'Consolidar quantitativos da R00' }).click();
   const result = page.getByRole('region', { name: 'Resultado' });

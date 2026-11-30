@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import type { ConsolidationDimensionKey, ExportInput, MemoryDto } from '@eapq/contracts';
-import { ANCHOR_KIND_LABELS, DIMENSION_LABELS, IMPORT_FIELDS, MODULE_KIND_LABELS, NODE_KIND_LABELS, type ImportKindKey, type ModuleKind, type NodeKind } from '@eapq/domain';
+import { ANCHOR_KIND_LABELS, BUDGET_COLUMNS, buildBudgetPackage, DIMENSION_LABELS, IMPORT_FIELDS, MODULE_KIND_LABELS, NODE_KIND_LABELS, splitServiceLabel, type BudgetService, type ImportKindKey, type ModuleKind, type NodeKind } from '@eapq/domain';
 import { AppError, notFound } from '../../common/errors.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ConsolidationService } from '../consolidation/consolidation.service.js';
@@ -89,6 +89,31 @@ export class ExportsService {
             ...r.rows.map((x): Cell[] => [...groupBy.map((d) => x.key[d]?.label ?? '(sem valor)'), qty(x.total), x.unit, x.lines, x.measurements]),
             ...r.totals.map((t): Cell[] => [...groupBy.map((_, i) => (i === 0 ? 'Total geral' : '')), qty(t.total), t.unit, null, null]),
           ],
+        };
+      }
+      case 'budget-package': {
+        // planilha para o orçamento (InfoCustos): só de revisão emitida, para o orçamento apontar para quantidades congeladas
+        if (!input.revisionId) throw new AppError(422, 'VALIDATION_FAILED', 'Dados inválidos', 'Escolha a revisão emitida que vai para o orçamento.', [{ path: 'revisionId', message: 'Obrigatório.' }]);
+        const rev = await this.prisma.projectRevision.findFirst({ where: { id: input.revisionId, projectId } });
+        if (!rev) throw notFound('Revisão');
+        const [wbs, labels, frozen, q] = await Promise.all([
+          this.prisma.revisionWbsNode.findMany({ where: { revisionId: rev.id } }),
+          this.prisma.revisionLabel.findMany({ where: { revisionId: rev.id } }),
+          this.prisma.revisionMeasurement.findMany({ where: { revisionId: rev.id }, select: { serviceId: true, serviceCode: true } }),
+          this.consolidation.rawRows(projectId, ['wbsItem', 'service'], {}, rev.id),
+        ]);
+        if (q.truncated) throw new AppError(422, 'VALIDATION_FAILED', 'Dados inválidos', 'A revisão tem linhas demais para uma planilha só; fale com o suporte.');
+        const lab = new Map(labels.map((l) => [l.entityId, l.label]));
+        const services = new Map<string, BudgetService>();
+        for (const m of frozen) if (!services.has(m.serviceId)) services.set(m.serviceId, lab.has(m.serviceId) ? splitServiceLabel(lab.get(m.serviceId)!) : { code: m.serviceCode, description: m.serviceCode });
+        const pkg = buildBudgetPackage(
+          wbs.map((w) => ({ id: w.wbsNodeId, parentId: w.parentId, code: w.code, title: w.title, nodeType: w.nodeType, position: w.position })),
+          q.rows.map((r) => ({ wbsItemId: r.key['wbsItem']!, serviceId: r.key['service']!, unit: r.unit, total: r.total })), services,
+        );
+        return {
+          title: 'Orçamento', subtitle: sub(` · quantitativos da revisão ${rev.code} (sem preços) · ${pkg.counts.stages} etapa(s), ${pkg.counts.substages} subetapa(s), ${pkg.counts.items} item(ns)`), fileBase: `orcamento-${p.code}-${rev.code}`,
+          columns: BUDGET_COLUMNS.map((label, i) => ({ label, numeric: i === 4, width: i === 2 ? 60 : i === 5 ? 40 : undefined })),
+          rows: pkg.rows.map((r): Cell[] => [r[0], r[1], r[2], r[3], qty(r[4]), r[5], r[6]]),
         };
       }
       case 'revision-compare': {

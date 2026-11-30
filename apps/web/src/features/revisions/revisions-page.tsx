@@ -76,6 +76,10 @@ export function RevisionsPage() {
                   {sel.summary.totals.map((t) => <div key={t.unit}><dt className="inline text-muted">Total </dt><dd className="inline font-mono">{fmtQty(t.total)} {t.unit}</dd></div>)}
                 </dl>
                 <Link className="mt-2 inline-block text-[13.5px] text-cyan-ink hover:underline" to={`/empreendimentos/${p.id}/consolidacoes?base=${sel.id}`}>Consolidar quantitativos da {sel.code}</Link>
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                  <ExportButton label="Planilha para orçamento" formats={['xlsx', 'csv']} path={`/projects/${p.id}/exports`} body={{ report: 'budget-package', revisionId: sel.id }} />
+                  <span className="text-[12.5px] text-muted">Quantidades da {sel.code} por item da EAP × serviço, sem preços, no formato da planilha orçamentária do InfoCustos (Importar arquivo → Orçamento).</span>
+                </div>
               </div>
               <div className="max-w-sm">
                 <SelectField label={`Comparar ${sel.code} com`} value={target ?? ''} onChange={(e) => setTo(e.target.value)}>
