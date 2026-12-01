@@ -7,9 +7,10 @@ import { Breadcrumbs, PageHeader } from '../../app/shell';
 import { Button } from '../../components/ui/button';
 import { ErrorState, Loading, Notice } from '../../components/ui/feedback';
 import { SelectField, TextField } from '../../components/ui/field';
-import { api, errorMessage } from '../../lib/api';
+import { api, ApiError, errorMessage } from '../../lib/api';
 import { fmtDate } from '../../lib/format';
 import { useSession } from '../auth/session';
+import { orgSettingsKey, useOrgSettings } from './settings';
 
 const ROLE_LABEL: Record<OrgRole, string> = { OWNER: 'Proprietário', ADMIN: 'Administrador', MEMBER: 'Membro' };
 
@@ -131,6 +132,34 @@ export function AdminPage() {
           )}
         </section>
       )}
+      <Integrations canEdit={can('org.manage')} />
     </>
+  );
+}
+
+/** Integrações: endereço do InfoCustos, destino do botão "Abrir no InfoCustos" das revisões. */
+function Integrations({ canEdit }: { canEdit: boolean }) {
+  const qc = useQueryClient();
+  const s = useOrgSettings();
+  const [url, setUrl] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+  const save = useMutation({
+    mutationFn: (v: string) => api('PATCH', '/organization/settings', { body: { infocustosUrl: v.trim() || null }, version: s.data!.version }),
+    onSuccess: () => { setMsg({ tone: 'ok', text: 'Endereço salvo.' }); setUrl(null); void qc.invalidateQueries({ queryKey: orgSettingsKey }); },
+    onError: (e) => setMsg({ tone: 'danger', text: (e instanceof ApiError && e.problem.errors?.[0]?.message) || errorMessage(e) }),
+  });
+  if (s.isPending) return null;
+  if (s.isError) return <ErrorState message={errorMessage(s.error)} />;
+  const value = url ?? s.data.infocustosUrl ?? '';
+  return (
+    <section id="integracoes" aria-labelledby="integracoes-t" className="mt-8 max-w-4xl">
+      <h2 id="integracoes-t" className="mb-2 font-display text-[19px] font-semibold">Integrações</h2>
+      <form className="flex flex-col gap-3 border border-line bg-sheet p-4" onSubmit={(e) => { e.preventDefault(); setMsg(null); save.mutate(value); }}>
+        <TextField label="Endereço do InfoCustos" type="url" inputMode="url" placeholder="https://infocustos-civil.onrender.com" value={value} disabled={!canEdit}
+          onChange={(e) => setUrl(e.target.value)} hint="Nas revisões emitidas, “Abrir no InfoCustos” baixa a planilha para orçamento e abre a importação do InfoCustos numa aba nova. Nada é enviado automaticamente: o InfoCustos continua como está." />
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        {canEdit && <div><Button type="submit" variant="primary" busy={save.isPending} disabled={url === null}>Salvar endereço</Button></div>}
+      </form>
+    </section>
   );
 }

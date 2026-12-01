@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { CreateInvitationInput, InvitationDto, MemberDto } from '@eapq/contracts';
+import { normalizeExternalUrl, type CreateInvitationInput, type InvitationDto, type MemberDto, type OrganizationSettingsDto, type UpdateOrganizationSettingsInput } from '@eapq/contracts';
 import type { OrgRole } from '@eapq/domain';
 import type { Actor, AuthContext } from '../../common/auth/auth-context.js';
 import { SessionService } from '../../common/auth/session.service.js';
 import { newToken, sha256 } from '../../common/auth/tokens.js';
-import { conflict, forbidden, notFound } from '../../common/errors.js';
+import { conflict, forbidden, notFound, versionConflict } from '../../common/errors.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 
@@ -17,6 +17,22 @@ export class OrganizationsService {
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
   ) {}
+
+  async settings(organizationId: string): Promise<OrganizationSettingsDto> {
+    const o = await this.prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { id: true, name: true, infocustosUrl: true, version: true } });
+    return o;
+  }
+
+  /** Integrações da organização (endereço do InfoCustos); auditado, com bloqueio otimista. */
+  async updateSettings(actor: Actor, version: number, input: UpdateOrganizationSettingsInput): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { infocustosUrl: true } });
+      const infocustosUrl = input.infocustosUrl ? normalizeExternalUrl(input.infocustosUrl) : null;
+      const r = await tx.organization.updateMany({ where: { id: actor.organizationId, version }, data: { infocustosUrl, version: { increment: 1 } } });
+      if (r.count === 0) throw versionConflict();
+      await this.audit.record(tx, actor, { entityType: 'Organization', entityId: actor.organizationId, action: 'UPDATE', before, after: { infocustosUrl } });
+    });
+  }
 
   async listMembers(organizationId: string): Promise<MemberDto[]> {
     const rows = await this.prisma.membership.findMany({

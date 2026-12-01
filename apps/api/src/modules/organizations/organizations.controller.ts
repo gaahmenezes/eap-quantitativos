@@ -2,17 +2,33 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@ne
 import {
   createInvitationSchema,
   updateMemberRoleSchema,
+  updateOrganizationSettingsSchema,
   type CreateInvitationInput,
+  type UpdateOrganizationSettingsInput,
 } from '@eapq/contracts';
 import type { OrgRole } from '@eapq/domain';
 import { actorOf, type AuthContext } from '../../common/auth/auth-context.js';
 import { Auth, OrgPermission } from '../../common/auth/decorators.js';
+import { IfMatch } from '../../common/if-match.js';
 import { uuidPipe, ZodPipe } from '../../common/zod.pipe.js';
 import { OrganizationsService } from './organizations.service.js';
 
 @Controller('organization')
 export class OrganizationsController {
   constructor(private readonly orgs: OrganizationsService) {}
+
+  @Get('settings')
+  @OrgPermission('org.read')
+  settings(@Auth() auth: AuthContext) {
+    return this.orgs.settings(auth.organizationId);
+  }
+
+  @Patch('settings')
+  @OrgPermission('org.manage')
+  @HttpCode(204)
+  async updateSettings(@Auth() auth: AuthContext, @IfMatch() v: number, @Body(new ZodPipe(updateOrganizationSettingsSchema)) body: UpdateOrganizationSettingsInput) {
+    await this.orgs.updateSettings(actorOf(auth), v, body);
+  }
 
   @Get('members')
   @OrgPermission('org.read')

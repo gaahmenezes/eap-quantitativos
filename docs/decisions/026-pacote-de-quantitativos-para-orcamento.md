@@ -36,3 +36,11 @@ níveis (etapa e subetapa); a EAP pode ter vários.
 − Importar uma nova revisão no InfoCustos cria outro orçamento (o importador dele não atualiza orçamentos); a atualização
   item a item pela chave é a etapa 4 (API "revisão emitida → orçamento").
 − Sem preço ligado, os itens entram como insumos da base própria com custo zero até o de-para ser feito.
+
+## Adendo (2026-12-01) — botão "Abrir no InfoCustos"
+- O endereço do InfoCustos é configuração da organização (Administração → Integrações; só administradores; auditado;
+  If-Match). Só `https://` (ou `http://localhost` em desenvolvimento), sem usuário/senha no endereço — validado no
+  contrato e por CHECK no banco.
+- Na revisão emitida, "Abrir no InfoCustos" baixa a planilha da revisão e abre `…/#/importar` numa aba nova
+  (`noopener noreferrer`; o link abre no próprio clique, sem bloqueio de pop-up). Nada é enviado ao InfoCustos e
+  nada nele muda: a pessoa solta o arquivo na importação dele. O login dele continua separado.

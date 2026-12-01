@@ -81,6 +81,27 @@ test('revisões: emitir R00, alterar, comparar com deltas, emitir R01 e consolid
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Planilha (XLSX)' }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^orcamento-.+-R00-\d{4}-\d{2}-\d{2}\.xlsx$/);
 
+  // "Abrir no InfoCustos": sem endereço, leva à configuração; com endereço, baixa a planilha e abre a importação dele
+  const revUrl = page.url();
+  await r00.getByRole('link', { name: 'Configurar o endereço do InfoCustos' }).click();
+  await page.getByLabel('Endereço do InfoCustos').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Salvar endereço' }).click();
+  await expect(page.getByRole('alert')).toContainText('https://');
+  await page.getByLabel('Endereço do InfoCustos').fill('https://infocustos.exemplo.com.br/');
+  await page.getByRole('button', { name: 'Salvar endereço' }).click();
+  await expect(page.getByText('Endereço salvo.')).toBeVisible();
+  await page.context().route('https://infocustos.exemplo.com.br/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>InfoCustos (simulado)</title>' }));
+  await page.goto(revUrl);
+  await page.getByRole('navigation', { name: 'Revisões emitidas' }).getByRole('button', { name: /R00/ }).click();
+  const open = r00.getByRole('link', { name: 'Abrir no InfoCustos' });
+  await expect(open).toHaveAttribute('href', 'https://infocustos.exemplo.com.br/#/importar');
+  await expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+  const [popup, dl2] = await Promise.all([page.waitForEvent('popup'), page.waitForEvent('download'), open.click()]);
+  expect(popup.url()).toBe('https://infocustos.exemplo.com.br/#/importar');
+  expect(dl2.suggestedFilename()).toMatch(/^orcamento-.+-R00-/);
+  await expect(r00.getByRole('status').filter({ hasText: 'Planilha da R00 baixada' })).toBeVisible();
+  await popup.close();
+
   // consolidação sobre a fotografia da R00 não muda
   await r00.getByRole('link', { name: 'Consolidar quantitativos da R00' }).click();
   const result = page.getByRole('region', { name: 'Resultado' });

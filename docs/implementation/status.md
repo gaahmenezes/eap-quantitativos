@@ -90,8 +90,9 @@ Legenda: Planejada · Em desenvolvimento · Implementada · Testada · Concluíd
 | F13 | Centro operacional: pendências com motivos, cobertura da EAP por grupo, vínculos sem medição, fórmulas desatualizadas, alterações desde a última revisão, tarefas e atividade | Concluída | `apps/api/test/operations.test.ts`, E2E F13, revisão visual |
 | F14.1 | Planilha para orçamento (InfoCustos): revisão emitida por item da EAP × serviço, ligação por código, sem preços | Concluída | `packages/domain/src/io/budget-package.test.ts`, `apps/api/test/revisions.test.ts`, E2E F8; ensaio com o importador real do InfoCustos (ADR-026) |
 | F14.2 | Levantamentos do DWG: importar o .json do DWG Quant, unidade do desenho, destino por item, lançamento como medições (método DWG) e atualização pela revisão nova do desenho | Concluída | `packages/domain/src/dwg/takeoff.test.ts`, `apps/api/test/takeoffs.test.ts`, E2E F14 (ADR-027) |
+| F14.3 | "Abrir no InfoCustos": endereço da organização (Integrações), planilha baixada e importação do InfoCustos aberta numa aba nova, sem mudar o InfoCustos | Concluída | `apps/api/test/organization-settings.test.ts`, E2E F8 (ADR-026, adendo) |
 | Design 1 | Base visual: Inter com algarismos tabulares, tokens de cor/raio/sombra, superfícies com sombra, ícones Lucide, botões, campos, avisos e estados vazios refeitos | Concluída | E2E completo sem mudança de seletores; revisão visual desktop e 390 px (ADR-024) |
 | Design 2 | Navegação: menu agrupado com ícones e modo recolhido, seletor de empreendimento, barra superior, busca e comandos Ctrl+K, trilha e cabeçalho de página | Concluída | E2E completo; revisão visual (busca, seletor, recolhido, gaveta no celular) |
 
 ## Contagem de testes (última execução)
-- `packages/domain`: 185 · `apps/api` (integração, Postgres real): 193 · `apps/web` (componentes e modelo da árvore): 8 · E2E Playwright: 18
+- `packages/domain`: 185 · `apps/api` (integração, Postgres real): 196 · `apps/web` (componentes e modelo da árvore): 8 · E2E Playwright: 18

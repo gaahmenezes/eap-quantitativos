@@ -8,7 +8,9 @@ import { Button } from '../../components/ui/button';
 import { EmptyState, ErrorState, Loading, Notice } from '../../components/ui/feedback';
 import { SelectField, TextArea, TextField } from '../../components/ui/field';
 import { SidePanel } from '../../components/ui/panel';
-import { api, errorMessage } from '../../lib/api';
+import { ExternalLink } from 'lucide-react';
+import { api, downloadFile, errorMessage } from '../../lib/api';
+import { infocustosImportUrl, useOrgSettings } from '../admin/settings';
 import { fmtDateTime, fmtQty } from '../../lib/format';
 import { useSession } from '../auth/session';
 import { useProject } from '../projects/api';
@@ -78,7 +80,8 @@ export function RevisionsPage() {
                 <Link className="mt-2 inline-block text-[13.5px] text-cyan-ink hover:underline" to={`/empreendimentos/${p.id}/consolidacoes?base=${sel.id}`}>Consolidar quantitativos da {sel.code}</Link>
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
                   <ExportButton label="Planilha para orçamento" formats={['xlsx', 'csv']} path={`/projects/${p.id}/exports`} body={{ report: 'budget-package', revisionId: sel.id }} />
-                  <span className="text-[12.5px] text-muted">Quantidades da {sel.code} por item da EAP × serviço, sem preços, no formato da planilha orçamentária do InfoCustos (Importar arquivo → Orçamento).</span>
+                  <OpenInInfocustos projectId={p.id} revisionId={sel.id} code={sel.code} />
+                  <span className="basis-full text-[12.5px] text-muted">Quantidades da {sel.code} por item da EAP × serviço, sem preços, no formato da planilha orçamentária do InfoCustos (Importar arquivo → Orçamento).</span>
                 </div>
               </div>
               <div className="max-w-sm">
@@ -183,5 +186,32 @@ function CompareView({ projectId, from, to, compact }: { projectId: string; from
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Baixa a planilha da revisão e abre a importação do InfoCustos numa aba nova (o link abre no próprio clique, para o
+ * navegador não bloquear a aba). Nada é enviado ao InfoCustos: a pessoa solta o arquivo baixado na tela de importação.
+ */
+function OpenInInfocustos({ projectId, revisionId, code }: { projectId: string; revisionId: string; code: string }) {
+  const { can } = useSession();
+  const s = useOrgSettings();
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  if (s.isPending || s.isError) return null;
+  if (!s.data.infocustosUrl) {
+    return can('org.manage')
+      ? <Link className="text-[13.5px] text-cyan-ink hover:underline" to="/administracao#integracoes">Configurar o endereço do InfoCustos</Link>
+      : <span className="text-[12.5px] text-muted">Peça a um administrador para configurar o endereço do InfoCustos.</span>;
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <a className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-sheet px-3.5 text-[14px] font-medium hover:bg-cyan-wash" href={infocustosImportUrl(s.data.infocustosUrl)} target="_blank" rel="noopener noreferrer"
+        onClick={() => { setErr(null); setDone(false); downloadFile('POST', `/projects/${projectId}/exports`, { report: 'budget-package', revisionId, format: 'xlsx' }).then(() => setDone(true), (e) => setErr(errorMessage(e))); }}>
+        Abrir no InfoCustos <ExternalLink className="h-4 w-4" aria-hidden />
+      </a>
+      {done && <span role="status" className="text-[12.5px] text-ok">Planilha da {code} baixada: no InfoCustos, solte o arquivo em “Importar arquivo” e escolha Orçamento.</span>}
+      {err && <span role="alert" className="text-[12.5px] text-danger">{err}</span>}
+    </span>
   );
 }
