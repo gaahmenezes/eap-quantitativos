@@ -1,6 +1,8 @@
 import { OperationsPage } from './features/operations/operations-page';
 import { WorkbooksPage } from './features/workbooks/workbooks-page';
 import { WorkbookWizardPage } from './features/workbooks/workbook-wizard';
+import { TakeoffEditorPage } from './features/takeoffs/takeoff-editor';
+import { TakeoffsPage } from './features/takeoffs/takeoffs-page';
 import { SchedulesPage } from './features/schedules/schedules-page';
 import { ScheduleEditorPage } from './features/schedules/schedule-editor';
 import { SheetTemplatesPage } from './features/sheets/templates-page';
@@ -99,6 +101,8 @@ async function start() {
               <Route path="empreendimentos/:projectId/migracao" element={<WorkbooksPage />} />
               <Route path="empreendimentos/:projectId/migracao/:importId" element={<WorkbookWizardPage />} />
               <Route path="empreendimentos/:projectId/quadros/:scheduleId" element={<ScheduleEditorPage />} />
+              <Route path="empreendimentos/:projectId/desenhos" element={<TakeoffsPage />} />
+              <Route path="empreendimentos/:projectId/desenhos/:takeoffId" element={<TakeoffEditorPage />} />
               <Route path="empreendimentos/:projectId/quantitativos" element={<QuantitiesPage />} />
               <Route path="empreendimentos/:projectId/memorias" element={<MemoriesPage />} />
               <Route path="empreendimentos/:projectId/consolidacoes" element={<ConsolidationPage />} />

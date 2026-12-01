@@ -114,7 +114,9 @@ export const listRevisionsQuery = z.object({
 });
 
 export interface MemoryDto {
-  method: 'MANUAL' | 'FORMULA' | 'IMPORTED' | 'SHEET' | 'SCHEDULE';
+  method: 'MANUAL' | 'FORMULA' | 'IMPORTED' | 'SHEET' | 'SCHEDULE' | 'DWG';
+  /** Medição lançada por levantamento do DWG (F14.2). */
+  dwg?: import('./takeoffs.js').TakeoffMemoryDto | null;
   /** Medição lançada por ficha de levantamento (F10). */
   sheet?: import('./sheets.js').SheetMemoryDto | null;
   /** Medição lançada por quadro de componentes (F11). */
@@ -139,7 +141,7 @@ export interface CalcPreviewDto {
 export interface MeasurementRevisionDto {
   id: string;
   number: number;
-  method: 'MANUAL' | 'FORMULA' | 'IMPORTED' | 'SHEET' | 'SCHEDULE';
+  method: 'MANUAL' | 'FORMULA' | 'IMPORTED' | 'SHEET' | 'SCHEDULE' | 'DWG';
   formulaVersionId: string | null;
   inputs: unknown;
   document: { id: string; fileName: string; kind: string; size: number } | null;
@@ -176,6 +178,8 @@ export interface MeasurementDto {
   sheet: { id: string; title: string; outputKey: string } | null;
   /** Quadro de componentes que gerou a medição: revisões só pelo quadro. */
   schedule: { id: string; title: string } | null;
+  /** Levantamento do DWG que gerou a medição: revisões só pelo levantamento. */
+  takeoff: { id: string; title: string } | null;
   archivedAt: string | null;
   archiveReason: string | null;
   version: number;

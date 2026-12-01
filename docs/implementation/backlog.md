@@ -6,7 +6,7 @@
 - ~~F13 — Centro operacional~~ (concluída, ADR-023).
 - **F14 — Plataforma DWG Quant → EAP Quantitativos → InfoCustos** (ADR-026):
   - ~~14.1 Planilha para orçamento a partir da revisão emitida~~ (concluída).
-  - 14.2 Importar o levantamento do DWG Quant (.json) como medições, com reaplicação das regras na revisão nova do desenho.
+  - ~~14.2 Levantamentos do DWG (.json do DWG Quant) como medições, atualização pela revisão do desenho~~ (concluída, ADR-027). Sugestão para o DWG Quant: gravar a unidade do desenho no .json.
   - 14.3 Login único, mesmo domínio e hospedagem (plano AWS).
   - 14.4 API "revisão emitida → orçamento" com atualização item a item pela chave (R00 → R01) e de-para serviço → composição no InfoCustos.
 - **F15 — Qualidade e produção** (itens abaixo, antes "F10").

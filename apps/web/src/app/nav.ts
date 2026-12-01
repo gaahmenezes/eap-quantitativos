@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpen, Building2, Calculator, ClipboardList, FileSpreadsheet, FileStack, FolderInput, GitCompare, Grid3x3, Hammer,
+  Activity, BookOpen, Building2, Calculator, ClipboardList, FileSpreadsheet, FileStack, FolderInput, GitCompare, Grid3x3, Hammer, PenTool,
   LayoutDashboard, LayoutGrid, Layers, ListTree, Network, ScrollText, Settings, Sigma, Table2, Upload, type LucideIcon,
 } from 'lucide-react';
 
@@ -37,6 +37,7 @@ export const PROJECT_GROUPS: NavGroup[] = [
   { label: 'Levantamento', items: [
     { label: 'Fichas de levantamento', projectPath: 'fichas', icon: FileSpreadsheet, keywords: 'planilhas cerâmica concreto rede' },
     { label: 'Quadros de componentes', projectPath: 'quadros', icon: Grid3x3, keywords: 'esquadrias louças materiais' },
+    { label: 'Levantamentos do DWG', projectPath: 'desenhos', icon: PenTool, keywords: 'dwg dxf desenho cad autocad levantamento' },
     { label: 'Migração de planilhas', projectPath: 'migracao', icon: FolderInput, keywords: 'importar excel xlsx' },
     { label: 'Importações', projectPath: 'importacoes', icon: Upload, keywords: 'csv xlsx' },
   ] },

@@ -1,5 +1,5 @@
 /**
- * Medições geradas por uma origem (ficha de levantamento ou quadro de componentes): sincroniza as
+ * Medições geradas por uma origem (ficha de levantamento, quadro de componentes ou levantamento do DWG): sincroniza as
  * medições ativas da origem com os planos calculados, numa transação já aberta e com o lock da EAP.
  * - chave nova → cria (checando dupla contagem);
  * - mesma chave e mesmo destino → nova revisão só se a quantidade ou a contribuição mudou;
@@ -26,7 +26,7 @@ export interface OwnedPlan {
 }
 
 export interface Owner {
-  kind: 'sheet' | 'schedule';
+  kind: 'sheet' | 'schedule' | 'takeoff';
   id: string;
   title: string;
   sourceReference: string | null;
@@ -43,9 +43,9 @@ export async function syncOwnedMeasurements(
   tx: Tx, actor: Actor, projectId: string, owner: Owner, plans: OwnedPlan[],
   deps: { ctx: MeasurementCtx; measurements: MeasurementsService; audit: AuditService; reason: string; fingerprint: (m: MemoryDto) => string },
 ): Promise<SyncResult> {
-  const ownerWhere = owner.kind === 'sheet' ? { sheetId: owner.id } : { scheduleId: owner.id };
-  const keyOf = (m: { sheetOutputKey: string | null; scheduleKey: string | null }) => (owner.kind === 'sheet' ? m.sheetOutputKey : m.scheduleKey)!;
-  const what = owner.kind === 'sheet' ? 'ficha' : 'quadro';
+  const ownerWhere = owner.kind === 'sheet' ? { sheetId: owner.id } : owner.kind === 'schedule' ? { scheduleId: owner.id } : { takeoffId: owner.id };
+  const keyOf = (m: { sheetOutputKey: string | null; scheduleKey: string | null; takeoffKey: string | null }) => (owner.kind === 'sheet' ? m.sheetOutputKey : owner.kind === 'schedule' ? m.scheduleKey : m.takeoffKey)!;
+  const what = owner.kind === 'sheet' ? 'ficha' : owner.kind === 'schedule' ? 'quadro' : 'levantamento do DWG';
   const out: SyncResult = { created: 0, revised: 0, unchanged: 0, archived: 0, linkedServices: 0 };
   const byKey = new Map(plans.map((p) => [p.key, p]));
 
@@ -75,7 +75,7 @@ export async function syncOwnedMeasurements(
   const active = await tx.measurement.findMany({ where: { ...ownerWhere, archivedAt: null }, include: { revisions: { orderBy: { number: 'desc' }, take: 1 } } });
   for (const p of plans) {
     const ex = active.find((m) => keyOf(m) === p.key);
-    const rev = { organizationId: actor.organizationId, projectId, method: p.memory.method as 'SHEET' | 'SCHEDULE', formulaVersionId: null, inputs: owner.inputs, memory: p.memory as unknown as Prisma.InputJsonValue, quantity: p.quantity, unitId: p.unitId, sourceReference: owner.sourceReference, documentId: owner.documentId, createdById: actor.userId };
+    const rev = { organizationId: actor.organizationId, projectId, method: p.memory.method as 'SHEET' | 'SCHEDULE' | 'DWG', formulaVersionId: null, inputs: owner.inputs, memory: p.memory as unknown as Prisma.InputJsonValue, quantity: p.quantity, unitId: p.unitId, sourceReference: owner.sourceReference, documentId: owner.documentId, createdById: actor.userId };
     if (ex) {
       const last = ex.revisions[0]!;
       if (ex.quantity.toString() === p.quantity && last.unitId === p.unitId && deps.fingerprint(last.memory as unknown as MemoryDto) === deps.fingerprint(p.memory)) { out.unchanged++; continue; }
@@ -85,7 +85,7 @@ export async function syncOwnedMeasurements(
       out.revised++;
     } else {
       await deps.measurements.checkOverlap(tx, projectId, p.wbsNodeId, p.serviceId, p.anchor, deps.ctx);
-      const origin = owner.kind === 'sheet' ? { sheetId: owner.id, sheetOutputKey: p.key } : { scheduleId: owner.id, scheduleKey: p.key };
+      const origin = owner.kind === 'sheet' ? { sheetId: owner.id, sheetOutputKey: p.key } : owner.kind === 'schedule' ? { scheduleId: owner.id, scheduleKey: p.key } : { takeoffId: owner.id, takeoffKey: p.key };
       const m = await tx.measurement.create({ data: { organizationId: actor.organizationId, projectId, wbsNodeId: p.wbsNodeId, serviceId: p.serviceId, ...p.anchor, ...origin, quantity: p.quantity } });
       await tx.measurementRevision.create({ data: { ...rev, measurementId: m.id, number: 1 } });
       await deps.audit.record(tx, actor, { projectId, entityType: 'Measurement', entityId: m.id, action: 'CREATE', after: { wbsNodeId: p.wbsNodeId, serviceId: p.serviceId, quantity: p.quantity, unit: p.memory.unit, method: p.memory.method, [`${owner.kind}Id`]: owner.id, key: p.key, label: p.label } });

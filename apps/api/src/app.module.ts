@@ -23,6 +23,7 @@ import { FormulasModule } from './modules/formulas/formulas.module.js';
 import { SheetsModule } from './modules/sheets/sheets.module.js';
 import { SchedulesModule } from './modules/schedules/schedules.module.js';
 import { WorkbooksModule } from './modules/workbooks/workbooks.module.js';
+import { TakeoffsModule } from './modules/takeoffs/takeoffs.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
 import { OperationsModule } from './modules/operations/operations.module.js';
 import { MeasurementsModule } from './modules/measurements/measurements.module.js';
@@ -80,6 +81,7 @@ export class AppModule implements NestModule {
         SheetsModule,
         SchedulesModule,
         WorkbooksModule,
+        TakeoffsModule,
         TasksModule,
         OperationsModule,
         ConsolidationModule,

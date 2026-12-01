@@ -5,6 +5,7 @@ import { fmtQty } from '../../lib/format';
 export function MemoryView({ memory: m }: { memory: MemoryDto }) {
   if (m.method === 'SHEET' && m.sheet) return <SheetMemory memory={m} />;
   if (m.method === 'SCHEDULE' && m.schedule) return <ScheduleMemory memory={m} />;
+  if (m.method === 'DWG' && m.dwg) return <DwgMemory memory={m} />;
   return (
     <div className="flex flex-col gap-2 text-[13px]">
       {m.method === 'FORMULA' ? (
@@ -101,6 +102,21 @@ function ScheduleMemory({ memory: m }: { memory: MemoryDto }) {
         </table>
       </div>
       <p className="font-mono"><span className="text-muted">Σ = </span><strong>{fmtQty(m.result)} {m.unit}</strong> <span className="font-sans text-muted">por destino</span></p>
+    </div>
+  );
+}
+
+/** Memória de medição lançada por levantamento do DWG: arquivo, impressão digital, o que foi medido e a conversão. */
+function DwgMemory({ memory: m }: { memory: MemoryDto }) {
+  const d = m.dwg!;
+  const medida = { comprimento: 'comprimento', area: 'área', quantidade: 'contagem' }[d.item.medida] ?? d.item.medida;
+  return (
+    <div className="flex flex-col gap-1.5 text-[13px]">
+      <p><span className="text-muted">Levantamento do DWG </span><span className="font-medium">{d.title}</span></p>
+      <p><span className="text-muted">Desenho </span>{d.arquivo ?? d.fileName}{d.impressao && <span className="ml-1 font-mono text-[11.5px] text-muted" title="Impressão digital SHA-256 do arquivo de desenho">{d.impressao.slice(0, 12)}…</span>}</p>
+      <p><span className="text-muted">Item </span><span className="font-medium">{d.item.nome}</span><span className="text-muted"> · {medida} · {d.item.detail}</span></p>
+      <p className="font-mono">{fmtQty(d.item.raw)} <span className="font-sans text-muted">{d.item.medida === 'quantidade' ? 'un' : `na unidade do desenho (${d.drawingUnit}${d.item.medida === 'area' ? '²' : ''})`}</span> → {fmtQty(m.resultBase)} {m.resultBaseUnit}{m.resultBaseUnit !== m.unit && <> → {fmtQty(m.result)} {m.unit}</>}</p>
+      <p className="font-mono"><span className="text-muted">= </span><strong>{fmtQty(m.result)} {m.unit}</strong></p>
     </div>
   );
 }

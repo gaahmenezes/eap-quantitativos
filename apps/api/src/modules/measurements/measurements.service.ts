@@ -35,6 +35,8 @@ const sheetOwned = () => conflict('SHEET_OWNED', 'Esta medição é gerada por u
 
 const scheduleOwned = () => conflict('SCHEDULE_OWNED', 'Esta medição é gerada por um quadro de componentes. Altere o quadro e lance os quantitativos novamente.');
 
+const takeoffOwned = () => conflict('DWG_OWNED', 'Esta medição é gerada por um levantamento do DWG. Altere o levantamento (ou importe a revisão nova do desenho) e lance novamente.');
+
 type Row = Measurement & { revisions: MeasurementRevision[] };
 
 interface Computed {
@@ -201,6 +203,7 @@ export class MeasurementsService {
       if (m.archivedAt) throw conflict('ARCHIVED', 'Medição arquivada não pode ser revisada. Restaure-a antes.');
       if (m.sheetId) throw sheetOwned();
       if (m.scheduleId) throw scheduleOwned();
+      if (m.takeoffId) throw takeoffOwned();
       const { target, units } = await this.serviceWithUnit(tx, actor.organizationId, projectId, m.serviceId);
       await this.checkDocument(tx, actor.organizationId, projectId, input.documentId);
       const c = await this.compute(tx, actor.organizationId, target, input.calc, units);
@@ -219,6 +222,7 @@ export class MeasurementsService {
       if (!m) throw notFound('Medição');
       if (m.sheetId) throw sheetOwned();
       if (m.scheduleId) throw scheduleOwned();
+      if (m.takeoffId) throw takeoffOwned();
       if (!archived) {
         if (!m.archivedAt) return;
         await this.checkWbsService(tx, actor.organizationId, projectId, m.wbsNodeId, m.serviceId);
@@ -254,6 +258,8 @@ export class MeasurementsService {
     const sheetTitle = new Map(sheetIds.length ? (await this.prisma.sheet.findMany({ where: { id: { in: sheetIds } }, select: { id: true, title: true } })).map((x) => [x.id, x.title]) : []);
     const scheduleIds = [...new Set(rows.map((r) => r.scheduleId).filter((x): x is string => !!x))];
     const scheduleTitle = new Map(scheduleIds.length ? (await this.prisma.schedule.findMany({ where: { id: { in: scheduleIds } }, select: { id: true, title: true } })).map((x) => [x.id, x.title]) : []);
+    const takeoffIds = [...new Set(rows.map((r) => r.takeoffId).filter((x): x is string => !!x))];
+    const takeoffTitle = new Map(takeoffIds.length ? (await this.prisma.dwgTakeoff.findMany({ where: { id: { in: takeoffIds } }, select: { id: true, title: true } })).map((x) => [x.id, x.title]) : []);
     const revDto = (v: MeasurementRevision): MeasurementRevisionDto => ({
       id: v.id, number: v.number, method: v.method, formulaVersionId: v.formulaVersionId, inputs: v.inputs, memory: v.memory as unknown as MemoryDto,
       quantity: v.quantity.toString(), unit: unitSym.get(v.unitId) ?? '', sourceReference: v.sourceReference, notes: v.notes, reason: v.reason,
@@ -276,6 +282,7 @@ export class MeasurementsService {
         formulaOutdated: fv && newest && newest.number > fv.number ? { latestVersionId: newest.id, latestNumber: newest.number } : null,
         sheet: m.sheetId ? { id: m.sheetId, title: sheetTitle.get(m.sheetId) ?? '', outputKey: m.sheetOutputKey! } : null,
         schedule: m.scheduleId ? { id: m.scheduleId, title: scheduleTitle.get(m.scheduleId) ?? '' } : null,
+        takeoff: m.takeoffId ? { id: m.takeoffId, title: takeoffTitle.get(m.takeoffId) ?? '' } : null,
         archivedAt: m.archivedAt?.toISOString() ?? null, archiveReason: m.archiveReason, version: m.version,
         revisions: m.revisions.sort((x, y) => y.number - x.number).map(revDto),
       };

@@ -169,6 +169,7 @@ model Project {
   scheduleColumns ScheduleColumn[]
   schedules Schedule[]
   workbookImports WorkbookImport[]
+  dwgTakeoffs DwgTakeoff[]
   tasks WorkTask[]
   @@unique([id, organizationId])
   @@unique([organizationId, code])
@@ -991,6 +992,7 @@ enum MeasurementMethod {
   IMPORTED
   SHEET
   SCHEDULE
+  DWG
 }
 
 enum MeasurementAnchorKind {
@@ -1071,6 +1073,9 @@ model Measurement {
   /// Quadro de componentes que gerou a medição (F11) e a chave "serviço:destino".
   scheduleId        String?               @db.Uuid
   scheduleKey       String?               @db.VarChar(80)
+  /// Levantamento do DWG que gerou a medição (F14.2) e a chave do item nele.
+  takeoffId         String?               @db.Uuid
+  takeoffKey        String?               @db.VarChar(64)
   currentNumber     Int                   @default(1)
   quantity          Decimal               @db.Decimal(28, 10)
   archivedAt        DateTime?             @db.Timestamptz(3)
@@ -1090,11 +1095,13 @@ model Measurement {
   dwellingUnit    DwellingUnit?         @relation(fields: [dwellingUnitId, projectId], references: [structureNodeId, projectId], onDelete: Restrict)
   sheet           Sheet?                @relation(fields: [sheetId, projectId], references: [id, projectId], onDelete: Restrict)
   schedule        Schedule?             @relation(fields: [scheduleId, projectId], references: [id, projectId], onDelete: Restrict)
+  takeoff         DwgTakeoff?           @relation(fields: [takeoffId, projectId], references: [id, projectId], onDelete: Restrict)
   revisions       MeasurementRevision[]
 
   @@unique([id, projectId])
   @@index([sheetId])
   @@index([scheduleId])
+  @@index([takeoffId])
   @@index([projectId, wbsNodeId, serviceId])
   @@map("measurement")
 }
@@ -1673,4 +1680,36 @@ model WorkTask {
   @@index([assigneeId, status])
   @@index([reviewerId, status])
   @@map("work_task")
+}
+
+// ===================== F14.2 — Levantamentos do DWG =====================
+
+/// Itens medidos no DWG Quant (ADR-027) com o destino de cada um; lançar gera medições (método DWG).
+model DwgTakeoff {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  projectId      String    @db.Uuid
+  title          String    @db.VarChar(160)
+  /// Nome do .json enviado, arquivo de desenho e impressão digital (SHA-256) que o DWG Quant registrou.
+  fileName       String    @db.VarChar(200)
+  drawingFile    String?   @db.VarChar(200)
+  fingerprint    String?   @db.VarChar(128)
+  /// Unidade do desenho (m, cm, mm): o DWG Quant guarda os valores nela, sem converter.
+  drawingUnit    String    @db.VarChar(4)
+  /// Itens: [{ key, id, nome, medida, origem, comprimento, area, unidades, regra, grupos, dest }].
+  items          Json      @default("[]")
+  launchedHash   String?   @db.Char(64)
+  launchedAt     DateTime? @db.Timestamptz(3)
+  archivedAt     DateTime? @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdById    String    @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  project      Project       @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  measurements Measurement[]
+
+  @@unique([id, projectId])
+  @@index([projectId, archivedAt])
+  @@map("dwg_takeoff")
 }
